@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMG Lab — mushak signali generatori</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1118'/%3E%3Cpath d='M2 17h6l2-9 4 17 3-12 2 4h11' fill='none' stroke='%23ffb454' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== CHAP USTUN: dumaloq + baza ===================== -->
+  <aside id="left">
+    <section id="dialBox">
+      <div id="dial" tabindex="0" role="slider" aria-label="Mushak tanlash: chapga/o'ngga strelka yoki scroll"></div>
+      <div id="dialInfo">
+        <div id="mName">—</div>
+        <div id="mLatin"></div>
+        <div id="mHint">Markazni bosing — signal boshlanadi</div>
+      </div>
+    </section>
+
+    <section id="dbPanel">
+      <header id="dbHead">
+        <div class="db-title"><span class="db-ico"></span>Baza <small>PostgreSQL</small><i id="dbDot" class="dot off" title="Baza holati"></i></div>
+        <div class="db-total" id="dbTotal">—</div>
+      </header>
+      <div id="dbList" class="scroll"></div>
+    </section>
+  </aside>
+
+  <!-- ===================== ASOSIY OYNA ===================== -->
+  <main id="main">
+    <header id="top">
+      <div class="brand"><svg viewBox="0 0 32 32" width="22" height="22"><path d="M2 17h6l2-9 4 17 3-12 2 4h11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b>EMG Lab</b><span>sirt elektromiogramma · <span id="fsTxt">2000</span> Hz</span></div>
+      <div class="pills">
+        <div class="speed" id="speed" title="Signal tezligi: sekinroq — vizual kuzatish uchun qulay"><span>Tezlik</span><button data-s="0.1">0.1×</button><button data-s="0.25">0.25×</button><button data-s="0.5">0.5×</button><button data-s="1">1×</button></div>
+        <span class="pill" id="pConn"><i class="dot off"></i><em>ulanmoqda…</em></span>
+        <span class="pill" id="pRec"><i class="dot off"></i><em>kutish</em></span>
+        <span class="pill mono" id="pBuf" title="Hozirgi sessiya bufferi (asl + filtrlangan)">0 B</span>
+      </div>
+      <div class="top-actions">
+        <button id="muteBtn" class="icon-btn" title="Ovoz">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><g class="on"><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g><path class="off" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <a id="docsBtn" class="icon-btn docs" href="/api/v1/docs" target="_blank" rel="noopener" title="API hujjatlari — /api/v1/docs">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5v-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19M9 6.5h6M9 10h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- 1-qator: odam + asl signal -->
+    <section class="row r1">
+      <div class="card avatar">
+        <div class="card-h"><span class="tag">MUSHAK</span><b id="avTitle">—</b></div>
+        <div class="cv-fill"><canvas id="cvFigure"></canvas></div>
+        <div class="av-foot">
+          <div class="bar"><i id="avBar"></i></div>
+          <div class="av-row"><span id="avState">Dam olish</span><span class="mono" id="avPct">0 %</span></div>
+        </div>
+      </div>
+
+      <div class="card scope">
+        <div class="card-h">
+          <span class="tag raw">1</span><b>Asl signal</b><small>datchikdan kelgan, filtrlanmagan · mV</small>
+          <div class="chips" id="chipsRaw"></div>
+        </div>
+        <div class="cv-wrap"><canvas id="cvRaw"></canvas><div class="idle-msg" id="idleMsg">Signalni boshlash uchun chapdagi dumaloqning markazini bosing</div></div>
+      </div>
+    </section>
+
+    <!-- 2-qator: filtrlash jarayoni -->
+    <section class="row r2">
+      <div class="card flowcard">
+        <div class="card-h"><span class="tag stage">2</span><b>Filtrlash jarayoni</b><small>real ma'lumotlar asosida, har bir bosqich alohida</small></div>
+        <div class="flow" id="flow">
+          <div class="node n-raw"><label>DATCHIK</label><b id="fvRaw">—</b><small>RMS, mV</small></div>
+          <div class="arrow"><i></i></div>
+          <div class="node n-hp"><label>YUQORI 20 Hz</label><b id="fvHp">—</b><small id="fsHp">siljishni olib tashlaydi</small></div>
+          <div class="arrow"><i></i></div>
+          <div class="node n-nt"><label>NOTCH 50/150 Hz</label><b id="fvNt">—</b><small id="fsNt">tarmoq shovqini</small></div>
+          <div class="arrow"><i></i></div>
+          <div class="node n-lp"><label>PAST 450 Hz</label><b id="fvLp">—</b><small id="fsLp">yuqori shovqinni kesadi</small></div>
+          <div class="arrow"><i></i></div>
+          <div class="node n-db"><label>POSTGRESQL</label><b id="fvDb">—</b><small>stopdan keyin yoziladi</small></div>
+        </div>
+        <div class="stage-body">
+          <div class="cv-wrap st"><canvas id="cvStages"></canvas></div>
+          <div class="cv-wrap sp"><canvas id="cvSpec"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-qator: toza signal -->
+    <section class="row r3">
+      <div class="card clean">
+        <div class="card-h">
+          <span class="tag lp">3</span><b>Tozalangan signal</b><small>filtrdan o'tgan · mV · binafsha chiziq — RMS konvert</small>
+          <div class="chips" id="chipsClean"></div>
+        </div>
+        <div class="cv-wrap"><canvas id="cvClean"></canvas></div>
+      </div>
+
+      <div class="card mlp">
+        <div class="card-h">
+          <span class="tag mlpt">MLP</span><b>Neyron tarmoq</b><small>signaldan mushak turini aniqlaydi</small>
+          <div class="chips" id="chipsMlp"></div>
+        </div>
+        <div class="cv-wrap"><canvas id="cvMlp"></canvas><div class="idle-msg" id="mlpMsg">MLP o'qitilmoqda… (birinchi ishga tushishda ~15 soniya)</div></div>
+        <div class="mlp-foot" id="mlpFoot">—</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== O'NG TOMONDAN CHIQADIGAN JADVAL ===================== -->
+  <aside id="drawer" tabindex="-1" aria-hidden="true">
+    <header>
+      <div><div class="d-title" id="dTitle">—</div><div class="d-sub mono" id="dSub"></div></div>
+      <button id="dClose" class="icon-btn" title="Yopish (Esc)"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="d-meta" id="dMeta"></div>
+    <section class="tbl">
+      <h4><i class="sw raw"></i>Asl signal <small>bazadagi ko'rinishi, mV</small></h4>
+      <div class="vt" id="vtRaw"></div>
+    </section>
+    <section class="tbl">
+      <h4><i class="sw lp"></i>Filtrlangan signal <small>bazadagi ko'rinishi, mV</small></h4>
+      <div class="vt" id="vtFilt"></div>
+    </section>
+    <footer>Yonga surish: scroll / sichqoncha g'ildiragi (Shift) · <kbd>Esc</kbd> yoki tashqariga bosish — yopadi</footer>
+  </aside>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

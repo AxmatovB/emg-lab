@@ -1,0 +1,47 @@
+# EMG Lab — to'liq tizim (ilova + PostgreSQL)
+#
+#   docker compose up -d --build      # hammasini ishga tushirish  ->  http://localhost:8000
+#   docker compose up -d db           # faqat baza (ilovani `python -m app` bilan o'zingiz yurgizsangiz)
+#   docker compose logs -f app        # loglar
+#   docker compose down               # to'xtatish (ma'lumotlar saqlanadi)
+#   docker compose down -v            # to'xtatish + bazani ham o'chirish
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: emglab-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-emg}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-emg}
+      POSTGRES_DB: ${POSTGRES_DB:-emg}
+    ports:
+      # 5442 tanlangan: kompyuterdagi boshqa Postgres (5432/5433) bilan to'qnashmaslik uchun.
+      # Serverda bazani tashqariga ochmaslik uchun bu 2 qatorni o'chirib qo'ying.
+      - "127.0.0.1:${DB_PORT:-5442}:5432"
+    volumes:
+      - emglab-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-emg} -d ${POSTGRES_DB:-emg}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    container_name: emglab-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-emg}:${POSTGRES_PASSWORD:-emg}@db:5432/${POSTGRES_DB:-emg}
+      HOST: 0.0.0.0
+      PORT: 8000
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - emglab-cache:/app/.cache      # o'qitilgan MLP shu yerda saqlanadi
+
+volumes:
+  emglab-pgdata:
+  emglab-cache:
