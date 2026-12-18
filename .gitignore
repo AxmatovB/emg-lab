@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Mahalliy sozlamalar (app/config.py .env faylini o'qiydi)
+.env
