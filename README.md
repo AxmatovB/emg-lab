@@ -7,7 +7,6 @@
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-<a href="https://buymeacoffee.com/axmatov" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48"></a>
 
 **A surface electromyography (EMG) signal generator with real-time filtering, a PostgreSQL archive, an MLP neural network and a public FastAPI**, all in a single-page web app.
 
